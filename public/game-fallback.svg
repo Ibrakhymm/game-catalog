@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Обложка игры недоступна">
+  <rect width="800" height="450" rx="18" fill="#1b202c"/>
+  <rect x="24" y="24" width="752" height="402" rx="14" fill="#232a3a" stroke="#2e374b" stroke-width="2"/>
+  <path d="M318 170h164v110H318z" fill="none" stroke="#8ab4f8" stroke-width="18" stroke-linejoin="round"/>
+  <circle cx="400" cy="225" r="34" fill="#8ab4f8"/>
+  <text x="400" y="336" text-anchor="middle" fill="#f3f5f8" font-family="Arial, sans-serif" font-size="26">Обложка недоступна</text>
+</svg>

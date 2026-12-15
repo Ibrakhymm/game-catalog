@@ -1,16 +1,152 @@
-# React + Vite
+# GameVault — каталог видеоигр
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+GameVault — адаптивное одностраничное приложение на React для поиска и просмотра видеоигр, управления избранным и предложения собственных карточек в каталог.
 
-Currently, two official plugins are available:
+## Основные функции
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- каталог игр с поиском по названию и разработчику;
+- фильтрация по жанру и платформе;
+- сортировка по рейтингу, году релиза и названию;
+- избранное с сохранением в браузере;
+- детальная карточка игры;
+- форма добавления собственной игры с клиентской валидацией;
+- тёмная и светлая темы оформления;
+- загрузка данных с внешнего API и локальный fallback-каталог;
+- состояния загрузки, ошибки и пустого результата;
+- маршрут 404 и навигация React Router;
+- адаптивная вёрстка для мобильных и десктопных экранов.
 
-## React Compiler
+## Стек технологий
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- React 19;
+- React Router 7;
+- Context API и пользовательские хуки;
+- Vite 8;
+- CSS;
+- ESLint;
+- Vitest;
+- React Testing Library;
+- jsdom.
 
-## Expanding the ESLint configuration
+## Структура проекта
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```text
+src/
+├── components/       # Переиспользуемые компоненты интерфейса
+├── context/          # Context API и hook доступа к контексту
+├── hooks/            # Пользовательские хуки
+├── pages/            # Страницы маршрутов приложения
+├── services/         # Работа с API и локальными данными
+├── test/             # Unit, component и interaction-тесты
+├── utils/            # Общие вспомогательные функции
+├── App.css           # Основные стили приложения
+├── App.jsx           # Маршрутизация и провайдер контекста
+├── index.css         # Базовые стили документа
+└── main.jsx          # Точка входа React-приложения
+```
+
+## Работа с CheapShark API
+
+Каталог загружается сервисом `src/services/gamesApi.js` из публичного API CheapShark:
+
+```text
+https://www.cheapshark.com/api/1.0/deals
+```
+
+Загруженные предложения преобразуются в единый формат карточки игры. При пустом ответе, сетевой ошибке или недоступности API приложение использует встроенный локальный каталог. Ошибка прерывания запроса обрабатывается отдельно через `AbortController`.
+
+## Работа с localStorage
+
+Через хук `useLocalStorage` сохраняются:
+
+- выбранная тема оформления;
+- избранные игры;
+- пользовательские игры.
+
+Ключи состояния:
+
+- `game-catalog-theme` — тема;
+- `game-catalog-favorites` — избранное;
+- `gamevault_custom_games` — пользовательские карточки.
+
+Данные читаются при инициализации приложения, а обновления записываются с сохранением работоспособности при недоступном или переполненном `localStorage`.
+
+## Запуск проекта
+
+Требуется Node.js с поддержкой npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Приложение откроется на локальном адресе, который покажет Vite.
+
+## Проверка качества
+
+```bash
+npm run lint
+npm test
+npm run build
+npm run preview
+```
+
+- `npm run lint` проверяет исходный код ESLint;
+- `npm test` запускает unit-, component- и interaction-тесты Vitest;
+- `npm run build` собирает production-версию в `dist/`;
+- `npm run preview` запускает локальный просмотр production-сборки.
+
+В проекте минимум 8 осмысленных тестов: проверяется валидация, работа API и fallback, карточки, compound-компонент, форма добавления и поиск с избранным.
+
+## Деплой и SPA-fallback
+
+Приложение использует `BrowserRouter`, поэтому production-сервер должен перенаправлять все маршруты SPA на `index.html`.
+
+```bash
+npm run build
+```
+
+Публикуется содержимое директории `dist/`.
+
+### Netlify
+
+Добавьте в `public/_redirects`:
+
+```text
+/* /index.html 200
+```
+
+### Vercel
+
+Настройте rewrite всех запросов на `/index.html` или используйте стандартную конфигурацию статического приложения Vite с SPA fallback.
+
+### Nginx
+
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+### Apache
+
+Используйте fallback через `.htaccess` или аналогичное правило rewrite на `/index.html`.
+
+Если приложение размещается не в корне домена, задайте опцию Vite `base` в `vite.config.js` и при необходимости укажите `basename` у `BrowserRouter`.
+
+## Соответствие критериям SFT6311
+
+| Критерий | Реализация |
+|---|---|
+| F1 — переиспользуемые компоненты | Минимум 8 компонентов: карточка игры, заголовок страницы, загрузка, ошибка, пустое состояние, фильтры, ошибка поля и баннер успеха |
+| F2 — поиск, фильтр и сортировка | Поиск по названию/разработчику, фильтры жанра и платформы, сортировка по рейтингу, году и названию |
+| F3 — избранное | Добавление и удаление карточек, очистка избранного и сохранение в localStorage |
+| F4 — useEffect | Сетевые эффекты используют `AbortController` и cleanup без бесконечных циклов зависимостей |
+| F5 — Context API | Тема, избранное и пользовательские игры управляются через AppProvider |
+| F6 — роутинг | Маршруты каталога, деталей, избранного, формы и страницы 404 с навигацией |
+| F7 — форма | Валидация обязательных полей, рейтинга, года и URL, inline-ошибки и состояние успеха |
+| F8 — REST API и состояния | CheapShark API, loading/error/empty-состояния и локальный fallback |
+| F9 — кастомный хук | `useLocalStorage` используется для темы, избранного и пользовательских игр |
+| F10 — оптимизация и продвинутый паттерн | `React.memo`, `useCallback`, `useMemo`; compound-компонент `PageHeader` |
+| F11 — адаптивность и доступность | Адаптивные стили, skip-link, семантика, ARIA-состояния и стили `:focus-visible` |
+| F12 — качество и тесты | ESLint, 8 тестов Vitest/Testing Library и production-сборка Vite |

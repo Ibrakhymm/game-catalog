@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchGames } from "../services/gamesApi";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
+import { PageHeader } from "../components/PageHeader";
+import { FilterControls } from "../components/FilterControls";
+import { LoadingState } from "../components/LoadingState";
+import { ErrorState } from "../components/ErrorState";
+import { EmptyState } from "../components/EmptyState";
+import { GameCard } from "../components/GameCard";
 
 export function CatalogPage() {
-  const { favorites, toggleFavorite } = useAppContext();
+  const { toggleFavorite, isFavorite } = useAppContext();
 
   const [games, setGames] = useState([]);
-  const [status, setStatus] = useState("loading"); // "loading" | "success" | "error"
+  const [status, setStatus] = useState("loading");
   const [notice, setNotice] = useState("");
-
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedGenre, setSelectedGenre] = useState("all");
   const [selectedPlatform, setSelectedPlatform] = useState("all");
@@ -27,19 +31,16 @@ export function CatalogPage() {
         if (controller.signal.aborted) return;
 
         setGames(result.games || []);
-        if (result.errorMessage) {
-          setNotice(result.errorMessage);
-        }
+        if (result.errorMessage) setNotice(result.errorMessage);
         setStatus("success");
-      } catch (err) {
-        if (err?.name === "AbortError" || controller.signal.aborted) return;
+      } catch (error) {
+        if (error?.name === "AbortError" || controller.signal.aborted) return;
         setStatus("error");
         setNotice("Не удалось загрузить каталог игр. Попробуйте обновить страницу.");
       }
     }
 
     loadCatalog();
-
     return () => controller.abort();
   }, []);
 
@@ -78,162 +79,66 @@ export function CatalogPage() {
     });
   }, [games, searchQuery, selectedGenre, selectedPlatform, sortBy]);
 
-  function isFavorite(gameId) {
-    return favorites.some((item) => String(item.id) === String(gameId));
-  }
-
-  function handleResetFilters() {
+  const handleResetFilters = useCallback(() => {
     setSearchQuery("");
     setSelectedGenre("all");
     setSelectedPlatform("all");
     setSortBy("rating-desc");
-  }
+  }, []);
+
+  const handleSearchChange = useCallback((event) => setSearchQuery(event.target.value), []);
+  const handleGenreChange = useCallback((event) => setSelectedGenre(event.target.value), []);
+  const handlePlatformChange = useCallback((event) => setSelectedPlatform(event.target.value), []);
+  const handleSortChange = useCallback((event) => setSortBy(event.target.value), []);
 
   return (
     <section className="catalog-page" aria-labelledby="catalog-heading">
-      <header className="page-header">
-        <h1 id="catalog-heading">Каталог игр</h1>
-        <p>Ищите тайтлы по названию, фильтруйте по жанру и платформе и сохраняйте в избранное.</p>
-      </header>
+      <PageHeader>
+        <PageHeader.Title id="catalog-heading">Каталог игр</PageHeader.Title>
+        <PageHeader.Description>
+          Ищите тайтлы по названию, фильтруйте по жанру и платформе и сохраняйте в избранное.
+        </PageHeader.Description>
+      </PageHeader>
 
-      {notice && (
-        <div role="status" className="notice-banner">
-          {notice}
-        </div>
-      )}
+      {notice && <div role="status" className="notice-banner">{notice}</div>}
 
-      <form
-        className="catalog-controls"
-        onSubmit={(e) => e.preventDefault()}
-        aria-label="Поиск и фильтрация игр"
-      >
-        <div className="control-group">
-          <label htmlFor="game-search">Поиск</label>
-          <input
-            id="game-search"
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Например, Elden Ring или Hades..."
-          />
-        </div>
-
-        <div className="control-group">
-          <label htmlFor="genre-filter">Жанр</label>
-          <select
-            id="genre-filter"
-            value={selectedGenre}
-            onChange={(e) => setSelectedGenre(e.target.value)}
-          >
-            {genres.map((genre) => (
-              <option key={genre} value={genre}>
-                {genre === "all" ? "Все жанры" : genre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="control-group">
-          <label htmlFor="platform-filter">Платформа</label>
-          <select
-            id="platform-filter"
-            value={selectedPlatform}
-            onChange={(e) => setSelectedPlatform(e.target.value)}
-          >
-            {platforms.map((platform) => (
-              <option key={platform} value={platform}>
-                {platform === "all" ? "Все платформы" : platform}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="control-group">
-          <label htmlFor="sort-select">Сортировка</label>
-          <select
-            id="sort-select"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-          >
-            <option value="rating-desc">Рейтинг: по убыванию</option>
-            <option value="rating-asc">Рейтинг: по возрастанию</option>
-            <option value="year-desc">Сначала новые</option>
-            <option value="title-asc">Название: А–Я</option>
-          </select>
-        </div>
-
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={handleResetFilters}
-        >
-          Сбросить
-        </button>
-      </form>
+      <FilterControls
+        searchQuery={searchQuery}
+        selectedGenre={selectedGenre}
+        selectedPlatform={selectedPlatform}
+        sortBy={sortBy}
+        genres={genres}
+        platforms={platforms}
+        onSearchChange={handleSearchChange}
+        onGenreChange={handleGenreChange}
+        onPlatformChange={handlePlatformChange}
+        onSortChange={handleSortChange}
+        onReset={handleResetFilters}
+      />
 
       <p className="results-count" aria-live="polite">
         Найдено игр: <strong>{filteredGames.length}</strong>
       </p>
 
-      {status === "loading" && (
-        <div role="status" aria-live="polite" className="state-box">
-          Загрузка игр...
-        </div>
-      )}
-
-      {status === "error" && (
-        <div role="alert" className="state-box state-error">
-          <p>{notice || "Произошла ошибка при загрузке."}</p>
-        </div>
-      )}
+      {status === "loading" && <LoadingState>Загрузка игр...</LoadingState>}
+      {status === "error" && <ErrorState>{notice || "Произошла ошибка при загрузке."}</ErrorState>}
 
       {status === "success" && filteredGames.length === 0 && (
-        <div className="state-box">
+        <EmptyState action={<button type="button" onClick={handleResetFilters}>Сбросить фильтры</button>}>
           <p>По текущим фильтрам игры не найдены.</p>
-          <button type="button" onClick={handleResetFilters}>
-            Сбросить фильтры
-          </button>
-        </div>
+        </EmptyState>
       )}
 
       {status === "success" && filteredGames.length > 0 && (
         <div className="games-grid">
-          {filteredGames.map((game) => {
-            const saved = isFavorite(game.id);
-            return (
-              <article key={game.id} className="game-card">
-                <img
-                  src={game.image}
-                  alt={`Обложка игры ${game.title}`}
-                  className="game-card-image"
-                  loading="lazy"
-                />
-                <div className="game-card-body">
-                  <div className="game-meta">
-                    <span>{game.genre}</span>
-                    <span>{game.platform}</span>
-                    <span>★ {game.rating}</span>
-                  </div>
-
-                  <h2 className="game-title">{game.title}</h2>
-                  <p className="game-description">{game.description}</p>
-
-                  <div className="game-card-actions">
-                    <Link to={`/games/${game.id}`} className="btn-link">
-                      Подробнее
-                    </Link>
-                    <button
-                      type="button"
-                      aria-pressed={saved}
-                      onClick={() => toggleFavorite(game)}
-                    >
-                      {saved ? "В избранном ✓" : "В избранное"}
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {filteredGames.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              isSaved={isFavorite(game.id)}
+              onToggleFavorite={toggleFavorite}
+            />
+          ))}
         </div>
       )}
     </section>

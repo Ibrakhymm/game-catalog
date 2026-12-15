@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchGameById } from "../services/gamesApi";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
+import { LoadingState } from "../components/LoadingState";
+import { ErrorState } from "../components/ErrorState";
 
 export function GameDetailsPage() {
   const { id } = useParams();
-  const { favorites, toggleFavorite } = useAppContext();
-
+  const { isFavorite, toggleFavorite, favorites } = useAppContext();
   const [game, setGame] = useState(null);
   const [status, setStatus] = useState("loading"); // "loading" | "success" | "not-found" | "error"
 
@@ -27,8 +28,8 @@ export function GameDetailsPage() {
 
         setGame(found);
         setStatus("success");
-      } catch (err) {
-        if (err?.name === "AbortError" || controller.signal.aborted) return;
+      } catch (error) {
+        if (error?.name === "AbortError" || controller.signal.aborted) return;
         setStatus("error");
       }
     }
@@ -40,7 +41,7 @@ export function GameDetailsPage() {
   if (status === "loading") {
     return (
       <section className="details-page" aria-live="polite">
-        <p role="status">Загрузка информации об игре...</p>
+        <LoadingState>Загрузка информации об игре...</LoadingState>
       </section>
     );
   }
@@ -49,7 +50,9 @@ export function GameDetailsPage() {
     return (
       <section className="details-page">
         <h1>Ошибка загрузки</h1>
-        <p role="alert">Не удалось загрузить данные об игре.</p>
+        <ErrorState>
+          <p>Не удалось загрузить данные об игре.</p>
+        </ErrorState>
         <Link to="/games" className="btn-link">
           Вернуться в каталог
         </Link>
@@ -69,7 +72,7 @@ export function GameDetailsPage() {
     );
   }
 
-  const isSaved = favorites.some((item) => String(item.id) === String(game.id));
+  const isSaved = isFavorite(game.id);
 
   return (
     <article className="details-page" aria-labelledby="game-details-title">
@@ -81,9 +84,15 @@ export function GameDetailsPage() {
 
       <div className="details-grid">
         <img
-          src={game.image}
+          src={game.image || "/game-fallback.svg"}
           alt={`Обложка игры ${game.title}`}
           className="details-image"
+          onError={(event) => {
+            if (event.currentTarget.dataset.fallbackApplied !== "true") {
+              event.currentTarget.dataset.fallbackApplied = "true";
+              event.currentTarget.src = "/game-fallback.svg";
+            }
+          }}
         />
 
         <div className="details-info">
@@ -93,6 +102,22 @@ export function GameDetailsPage() {
             <span>★ {game.rating}</span>
             {game.releaseYear && <span>{game.releaseYear}</span>}
           </div>
+
+          {(game.salePrice != null || game.normalPrice != null) && (
+            <div className="game-price details-price" aria-label="Цена игры">
+              {Number(game.normalPrice) > Number(game.salePrice) && (
+                <span className="game-price-old">
+                  ${Number(game.normalPrice).toFixed(2)}
+                </span>
+              )}
+              <strong>
+                ${Number(game.salePrice ?? game.normalPrice).toFixed(2)}
+              </strong>
+              {Number(game.normalPrice) > Number(game.salePrice) && (
+                <span className="game-price-badge">Скидка</span>
+              )}
+            </div>
+          )}
 
           <h1 id="game-details-title">{game.title}</h1>
           {game.developer && (
