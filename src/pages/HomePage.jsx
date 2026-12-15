@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchGames } from "../services/gamesApi";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
+import { GameCard } from "../components/GameCard";
+import { LoadingState } from "../components/LoadingState";
 
 export function HomePage() {
-  const { favorites, toggleFavorite } = useAppContext();
+  const { favorites, toggleFavorite, isFavorite } = useAppContext();
   const [featuredGames, setFeaturedGames] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -17,14 +19,10 @@ export function HomePage() {
         if (!controller.signal.aborted) {
           setFeaturedGames((result.games || []).slice(0, 3));
         }
-      } catch (err) {
-        if (err?.name !== "AbortError") {
-          setFeaturedGames([]);
-        }
+      } catch (error) {
+        if (error?.name !== "AbortError") setFeaturedGames([]);
       } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
@@ -64,50 +62,18 @@ export function HomePage() {
         </div>
 
         {loading ? (
-          <p role="status" className="state-box">
-            Загрузка подборки...
-          </p>
+          <LoadingState>Загрузка подборки...</LoadingState>
         ) : (
           <div className="games-grid">
-            {featuredGames.map((game) => {
-              const saved = favorites.some(
-                (item) => String(item.id) === String(game.id)
-              );
-
-              return (
-                <article key={game.id} className="game-card">
-                  <img
-                    src={game.image}
-                    alt={`Обложка игры ${game.title}`}
-                    className="game-card-image"
-                    loading="lazy"
-                  />
-                  <div className="game-card-body">
-                    <div className="game-meta">
-                      <span>{game.genre}</span>
-                      <span>{game.platform}</span>
-                      <span>★ {game.rating}</span>
-                    </div>
-
-                    <h3 className="game-title">{game.title}</h3>
-                    <p className="game-description">{game.description}</p>
-
-                    <div className="game-card-actions">
-                      <Link to={`/games/${game.id}`} className="btn-link">
-                        Подробнее
-                      </Link>
-                      <button
-                        type="button"
-                        aria-pressed={saved}
-                        onClick={() => toggleFavorite(game)}
-                      >
-                        {saved ? "В избранном ✓" : "В избранное"}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
+            {featuredGames.map((game) => (
+              <GameCard
+                key={game.id}
+                game={game}
+                headingLevel="h3"
+                isSaved={isFavorite(game.id)}
+                onToggleFavorite={toggleFavorite}
+              />
+            ))}
           </div>
         )}
       </section>

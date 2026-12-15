@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/useAppContext";
 
 export function Navbar() {
   const { theme, toggleTheme, favorites } = useAppContext();
@@ -11,7 +11,9 @@ export function Navbar() {
           GameVault
         </NavLink>
         <div className="nav-links">
-          <NavLink to="/" end>Главная</NavLink>
+          <NavLink to="/" end>
+            Главная
+          </NavLink>
           <NavLink to="/games">Каталог</NavLink>
           <NavLink to="/favorites">Избранное ({favorites.length})</NavLink>
           <NavLink to="/submit">Предложить игру</NavLink>

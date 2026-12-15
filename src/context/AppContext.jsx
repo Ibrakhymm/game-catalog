@@ -1,45 +1,66 @@
-import { createContext, useContext, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useLocalStorage } from "../hooks/useLocalStorage";
-
-const AppContext = createContext(null);
+import { AppContext } from "./AppContextStore";
 
 export function AppProvider({ children }) {
   const [theme, setTheme] = useLocalStorage("game-catalog-theme", "dark");
   const [favorites, setFavorites] = useLocalStorage("game-catalog-favorites", []);
+  const [customGames, setCustomGames] = useLocalStorage("gamevault_custom_games", []);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
+  const toggleTheme = useCallback(() => {
+    setTheme((previous) => (previous === "dark" ? "light" : "dark"));
+  }, [setTheme]);
 
-  const toggleFavorite = (game) => {
-    setFavorites((prev) => {
-      const exists = prev.some((item) => item.id === game.id);
-      if (exists) {
-        return prev.filter((item) => item.id !== game.id);
-      }
-      return [...prev, game];
-    });
-  };
+  const toggleFavorite = useCallback(
+    (game) => {
+      setFavorites((previous) => {
+        const exists = previous.some((item) => String(item.id) === String(game.id));
 
-  const isFavorite = (id) => favorites.some((item) => item.id === id);
+        if (exists) {
+          return previous.filter((item) => String(item.id) !== String(game.id));
+        }
 
-  return (
-    <AppContext.Provider
-      value={{ theme, toggleTheme, favorites, toggleFavorite, isFavorite }}
-    >
-      {children}
-    </AppContext.Provider>
+        return [...previous, game];
+      });
+    },
+    [setFavorites]
   );
-}
 
-export function useAppContext() {
-  const ctx = useContext(AppContext);
-  if (!ctx) {
-    throw new Error("useAppContext must be used inside AppProvider");
-  }
-  return ctx;
+  const clearFavorites = useCallback(() => {
+    setFavorites([]);
+  }, [setFavorites]);
+
+  const addCustomGame = useCallback(
+    (game) => {
+      setCustomGames((previous) => [game, ...previous]);
+    },
+    [setCustomGames]
+  );
+
+  const isFavorite = useCallback(
+    (id) => {
+      return favorites.some((item) => String(item.id) === String(id));
+    },
+    [favorites]
+  );
+
+  const value = useMemo(
+    () => ({
+      theme,
+      toggleTheme,
+      favorites,
+      toggleFavorite,
+      clearFavorites,
+      isFavorite,
+      customGames,
+      addCustomGame,
+    }),
+    [theme, toggleTheme, favorites, toggleFavorite, clearFavorites, isFavorite, customGames, addCustomGame]
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -33,8 +33,14 @@
   box-sizing: border-box;
 }
 
+html {
+  min-width: 320px;
+}
+
 body {
   margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     sans-serif;
   line-height: 1.5;
@@ -325,6 +331,39 @@ textarea {
   flex: 1;
 }
 
+.game-price {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+
+.game-price strong {
+  color: var(--success);
+  font-size: 1.05rem;
+}
+
+.game-price-old {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  font-size: 0.86rem;
+}
+
+.game-price-badge {
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--success);
+  color: #0b1f16;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.details-price {
+  margin: 14px 0 4px;
+}
+
 .details-grid {
   display: grid;
   grid-template-columns: minmax(260px, 400px) 1fr;
@@ -403,7 +442,142 @@ textarea {
 }
 
 @media (max-width: 768px) {
+  .navbar,
+  .nav,
+  .main-content,
+  .site-footer {
+    max-width: 100%;
+  }
+
+  .nav {
+    align-items: flex-start;
+  }
+
+  .nav-links {
+    width: 100%;
+    order: 3;
+  }
+
+  .nav-links a {
+    flex: 1 1 auto;
+    text-align: center;
+  }
+
+  .theme-btn {
+    margin-left: auto;
+  }
+
+  .hero-section {
+    padding: 20px;
+  }
+
+  .catalog-controls {
+    grid-template-columns: 1fr;
+  }
+
   .details-grid {
     grid-template-columns: 1fr;
   }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .navbar,
+  .nav,
+  .main-content,
+  .site-footer {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .nav-links {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-links a {
+    width: 100%;
+  }
+
+  .hero-actions,
+  .game-card-actions,
+  .details-actions,
+  .banner-links {
+    align-items: stretch;
+  }
+
+  .hero-actions > *,
+  .game-card-actions > *,
+  .details-actions > *,
+  .banner-links > * {
+    width: 100%;
+  }
+
+  .games-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game-form,
+  .details-grid,
+  .hero-section,
+  .notice-banner,
+  .success-banner,
+  .state-box {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+.app-shell {
+  min-height: 100svh;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+button:disabled,
+button[disabled] {
+  cursor: not-allowed;
+  opacity: 0.58;
+  filter: none;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.theme-btn,
+.text-link,
+.back-link {
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.theme-btn {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-elevated);
+}
+
+.text-link,
+.back-link {
+  font-weight: 600;
+}
+
+.page-header-actions,
+.empty-state-action {
+  margin-top: 12px;
+}
+
+.details-top-bar {
+  margin-bottom: 12px;
 }
